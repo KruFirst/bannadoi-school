@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { 
   ArrowRight, 
@@ -10,23 +10,13 @@ import {
   Sparkles, 
   CheckCircle2, 
   X,
-  Maximize2,
-  Calendar
+  Maximize2
 } from 'lucide-react';
 import HeroBanner from '@/components/HeroBanner';
 import QuickLinks from '@/components/QuickLinks';
 import StatCounter from '@/components/StatCounter';
-import NewsCard from '@/components/NewsCard';
-import { schoolInfo, newsItems as initialNews } from '@/data/schoolData';
-import { NewsItem } from '@/types';
-
-const categories: { key: string; label: string }[] = [
-  { key: 'all', label: 'ทั้งหมด' },
-  { key: 'academic', label: 'ข่าววิชาการ' },
-  { key: 'activity', label: 'ข่าวกิจกรรม' },
-  { key: 'general', label: 'ประชาสัมพันธ์ทั่วไป' },
-  { key: 'ita', label: 'จัดซื้อจัดจ้าง/ITA' },
-];
+import FacebookFeed from '@/components/FacebookFeed';
+import { schoolInfo } from '@/data/schoolData';
 
 const galleryImages = [
   {
@@ -52,27 +42,7 @@ const galleryImages = [
 ];
 
 export default function HomePage() {
-  const [activeCategory, setActiveCategory] = useState('all');
-  const [allNews, setAllNews] = useState<NewsItem[]>(initialNews);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-
-  useEffect(() => {
-    fetch('/api/news')
-      .then((res) => res.json())
-      .then((res) => {
-        if (res.success && res.data.length > 0) {
-          setAllNews(res.data);
-        }
-      })
-      .catch(() => {});
-  }, []);
-
-  const filteredNews = activeCategory === 'all'
-    ? allNews
-    : allNews.filter((item) => item.category === activeCategory);
-
-  const featuredNews = allNews.find((item) => item.isPinned) || allNews[0] || initialNews[0];
-  const otherNews = filteredNews.filter((item) => item.id !== featuredNews?.id);
 
   return (
     <div>
@@ -85,7 +55,7 @@ export default function HomePage() {
       {/* 3. Quick Links Section */}
       <QuickLinks />
 
-      {/* 4. Latest News & Announcements Section */}
+      {/* 4. Latest News & Activities Feed from Facebook Page */}
       <section className="py-16 bg-[#fcfdfd]">
         <div className="container-custom">
           {/* Header */}
@@ -93,55 +63,24 @@ export default function HomePage() {
             <div>
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-school-green-700 mb-1">
                 <Newspaper className="w-4 h-4" />
-                <span>ข่าวสารและการสื่อสาร</span>
+                <span>ข่าวสารและการสื่อสาร (Facebook Feed)</span>
               </div>
               <h2 className="text-2xl md:text-3xl font-bold text-slate-800 tracking-tight">
-                ข่าวสารและกิจกรรมล่าสุด
+                ข่าวสารและกิจกรรมล่าสุดจากเพจโรงเรียน
               </h2>
             </div>
 
-            {/* Category Filter Tabs */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-2 md:pb-0 scrollbar-none">
-              {categories.map((cat) => (
-                <button
-                  key={cat.key}
-                  onClick={() => setActiveCategory(cat.key)}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap ${
-                    activeCategory === cat.key
-                      ? 'bg-slate-800 text-white shadow-sm'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Featured News */}
-          {activeCategory === 'all' && featuredNews && (
-            <div className="mb-8">
-              <NewsCard news={featuredNews} featured={true} />
-            </div>
-          )}
-
-          {/* News Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {(activeCategory === 'all' ? otherNews : filteredNews).map((news) => (
-              <NewsCard key={news.id} news={news} />
-            ))}
-          </div>
-
-          {/* View All Button */}
-          <div className="mt-12 text-center">
             <Link
               href="/news"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-slate-300 hover:border-slate-800 bg-white text-slate-700 hover:text-slate-900 text-sm font-semibold transition-all hover:shadow-sm"
+              className="inline-flex items-center gap-1.5 text-xs md:text-sm font-semibold text-school-green-700 hover:text-school-green-800"
             >
-              <span>ดูข่าวสารและกิจกรรมทั้งหมด</span>
+              <span>ดูหน้าข่าวสารแบบเต็ม</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
+
+          {/* Live Facebook Page Feed */}
+          <FacebookFeed compact={true} />
         </div>
       </section>
 
@@ -265,7 +204,7 @@ export default function HomePage() {
               </h2>
             </div>
             <Link
-              href="/news?category=activity"
+              href="/gallery"
               className="text-xs font-semibold text-school-green-700 hover:text-school-green-800 flex items-center gap-1"
             >
               <span>ดูทั้งหมด</span>

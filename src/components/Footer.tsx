@@ -10,7 +10,8 @@ import {
   Bed,
   Calendar,
   Award,
-  FileText
+  FileText,
+  Globe
 } from 'lucide-react';
 import { schoolInfo } from '@/data/schoolData';
 import VisitorCounter from '@/components/VisitorCounter';
@@ -145,6 +146,17 @@ export default function Footer() {
               <li className="flex items-center gap-2.5">
                 <Clock className="w-4 h-4 text-school-green-400 shrink-0" />
                 <span>จันทร์ - ศุกร์ : 08.00 - 16.30 น.</span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <Globe className="w-4 h-4 text-blue-400 shrink-0" />
+                <a
+                  href={schoolInfo.facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-blue-400 transition-colors"
+                >
+                  Facebook: {schoolInfo.nameTh}
+                </a>
               </li>
             </ul>
 
