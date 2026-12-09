@@ -1,6 +1,16 @@
 import { NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
+
+export const runtime = 'edge';
+
+function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
 
 export async function POST(request: Request) {
   try {
@@ -12,28 +22,19 @@ export async function POST(request: Request) {
     }
 
     const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
+    const base64 = arrayBufferToBase64(bytes);
+    const mimeType = file.type || 'image/jpeg';
+    const dataUrl = `data:${mimeType};base64,${base64}`;
 
-    // Ensure uploads directory exists
-    const uploadsDir = path.join(process.cwd(), 'public', 'uploads');
-    if (!fs.existsSync(uploadsDir)) {
-      fs.mkdirSync(uploadsDir, { recursive: true });
-    }
-
-    // Sanitize filename and create unique timestamped name
-    const ext = path.extname(file.name) || '.jpg';
-    const cleanName = path.basename(file.name, ext).replace(/[^a-zA-Z0-9ก-๙_-]/g, '_');
-    const fileName = `${cleanName}-${Date.now()}${ext}`;
-    const filePath = path.join(uploadsDir, fileName);
-
-    fs.writeFileSync(filePath, buffer);
-
-    const publicUrl = `/uploads/${fileName}`;
+    const dotIndex = file.name.lastIndexOf('.');
+    const ext = dotIndex >= 0 ? file.name.slice(dotIndex) : '.jpg';
+    const baseName = (dotIndex >= 0 ? file.name.slice(0, dotIndex) : file.name).replace(/[^a-zA-Z0-9ก-๙_-]/g, '_');
+    const fileName = `${baseName}-${Date.now()}${ext}`;
 
     return NextResponse.json({
       success: true,
-      url: publicUrl,
-      fileName: fileName,
+      url: dataUrl,
+      fileName,
     });
   } catch (error) {
     console.error('Upload error:', error);

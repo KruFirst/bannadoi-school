@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { readDB, writeDB } from '@/lib/db';
 
+export const runtime = 'edge';
+
 export async function GET() {
   const db = readDB();
   const jsonString = JSON.stringify(db, null, 2);

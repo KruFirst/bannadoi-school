@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { readDB, writeDB } from '@/lib/db';
 
+export const runtime = 'edge';
+
 export async function DELETE(request: Request, { params }: { params: { id: string } }) {
   try {
     const db = readDB();

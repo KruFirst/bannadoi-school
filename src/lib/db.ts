@@ -1,14 +1,9 @@
-import fs from 'fs';
-import path from 'path';
-import os from 'os';
 import { staffMembers, downloadableDocs } from '@/data/schoolData';
 import { schoolEvents } from '@/data/calendarData';
 import { sampleCertificates } from '@/data/certificateData';
+import initialDbJson from '@/data/db.json';
 
-const DB_PATH = path.join(process.cwd(), 'src', 'data', 'db.json');
-const TMP_DB_PATH = path.join(os.tmpdir(), 'bannadoi_school_db.json');
-
-// In-memory fallback for serverless environments (e.g. Vercel)
+// In-memory store compatible with Cloudflare Edge Runtime & serverless environments
 let inMemoryDB: DBData | null = null;
 
 export interface AdminUser {
@@ -66,74 +61,53 @@ export const defaultAdminUser: AdminUser = {
 };
 
 function getInitialDB(): DBData {
-  return {
-    news: [],
-    announcements: [],
-    contacts: [
-      {
-        id: 'cnt-init-1',
-        name: 'นายสมศักดิ์ สุขใจ',
-        phone: '081-234-5678',
-        email: 'somsak@example.com',
-        subject: 'สอบถามข้อมูลการรับนักเรียนพักนอน 2569',
-        messageType: 'inquiry',
-        message: 'ต้องการทราบระเบียบการนำบุตรหลานเข้าพักนอนในหอนอนโรงเรียนบ้านนาดอย มีอุปกรณ์ใดที่ต้องเตรียมมาบ้างครับ',
-        createdAt: new Date(Date.now() - 3600000 * 24).toISOString(),
-        status: 'unread',
-      },
-      {
-        id: 'cnt-init-2',
-        name: 'ผู้ปกครองนักเรียน ม.1',
-        phone: '',
-        email: '',
-        subject: 'ข้อเสนอแนะเรื่องเวลาเดินรถรับส่งนักเรียน',
-        messageType: 'inquiry',
-        message: 'ขอชื่นชมคณะครูที่ดูแลเด็กๆ เป็นอย่างดี อยากเสนอแนะให้ปรับเวลารถรับส่งช่วงเย็นให้เร็วขึ้น 15 นาทีในช่วงฤดูฝนครับ',
-        createdAt: new Date(Date.now() - 3600000 * 5).toISOString(),
-        status: 'unread',
-      }
-    ],
-    staff: staffMembers,
-    documents: downloadableDocs,
-    events: schoolEvents,
-    surveys: [],
-    certificates: sampleCertificates,
-    admissions: [],
-    adminUser: defaultAdminUser,
-    visitorStats: defaultVisitorStats,
-  };
+  try {
+    const cloned = JSON.parse(JSON.stringify(initialDbJson));
+    return normalizeDB(cloned);
+  } catch {
+    return normalizeDB({
+      news: [],
+      announcements: [],
+      contacts: [
+        {
+          id: 'cnt-init-1',
+          name: 'นายสมศักดิ์ สุขใจ',
+          phone: '081-234-5678',
+          email: 'somsak@example.com',
+          subject: 'สอบถามข้อมูลการรับนักเรียนพักนอน 2569',
+          messageType: 'inquiry',
+          message: 'ต้องการทราบระเบียบการนำบุตรหลานเข้าพักนอนในหอนอนโรงเรียนบ้านนาดอย มีอุปกรณ์ใดที่ต้องเตรียมมาบ้างครับ',
+          createdAt: new Date(Date.now() - 3600000 * 24).toISOString(),
+          status: 'unread',
+        },
+        {
+          id: 'cnt-init-2',
+          name: 'ผู้ปกครองนักเรียน ม.1',
+          phone: '',
+          email: '',
+          subject: 'ข้อเสนอแนะเรื่องเวลาเดินรถรับส่งนักเรียน',
+          messageType: 'inquiry',
+          message: 'ขอชื่นชมคณะครูที่ดูแลเด็กๆ เป็นอย่างดี อยากเสนอแนะให้ปรับเวลารถรับส่งช่วงเย็นให้เร็วขึ้น 15 นาทีในช่วงฤดูฝนครับ',
+          createdAt: new Date(Date.now() - 3600000 * 5).toISOString(),
+          status: 'unread',
+        },
+      ],
+      staff: staffMembers,
+      documents: downloadableDocs,
+      events: schoolEvents,
+      surveys: [],
+      certificates: sampleCertificates,
+      admissions: [],
+      adminUser: defaultAdminUser,
+      visitorStats: defaultVisitorStats,
+    });
+  }
 }
 
 export function readDB(): DBData {
-  // 1. If we already have memory cache in this process, use it
-  if (inMemoryDB) {
-    return inMemoryDB;
+  if (!inMemoryDB) {
+    inMemoryDB = getInitialDB();
   }
-
-  // 2. Try reading from TMP_DB_PATH if exists (for serverless persistence across warm lambdas)
-  if (fs.existsSync(TMP_DB_PATH)) {
-    try {
-      const raw = fs.readFileSync(TMP_DB_PATH, 'utf8');
-      const data = JSON.parse(raw);
-      inMemoryDB = normalizeDB(data);
-      return inMemoryDB;
-    } catch {}
-  }
-
-  // 3. Try reading from project repo src/data/db.json
-  if (fs.existsSync(DB_PATH)) {
-    try {
-      const raw = fs.readFileSync(DB_PATH, 'utf8');
-      const data = JSON.parse(raw);
-      inMemoryDB = normalizeDB(data);
-      return inMemoryDB;
-    } catch (error) {
-      console.error('Error parsing db.json:', error);
-    }
-  }
-
-  // 4. Default fallback
-  inMemoryDB = getInitialDB();
   return inMemoryDB;
 }
 
@@ -153,26 +127,6 @@ function normalizeDB(data: any): DBData {
 }
 
 export function writeDB(data: DBData): boolean {
-  // Always update in-memory instance first
   inMemoryDB = normalizeDB(data);
-
-  let success = false;
-
-  // Try writing to primary DB_PATH (local filesystem)
-  try {
-    fs.writeFileSync(DB_PATH, JSON.stringify(inMemoryDB, null, 2), 'utf8');
-    success = true;
-  } catch (err) {
-    // On Vercel / serverless, DB_PATH is read-only
-  }
-
-  // Also write to OS tmpdir for serverless persistence
-  try {
-    fs.writeFileSync(TMP_DB_PATH, JSON.stringify(inMemoryDB, null, 2), 'utf8');
-    success = true;
-  } catch (err) {
-    // Memory cache still retains the state
-  }
-
-  return success || inMemoryDB !== null;
+  return true;
 }

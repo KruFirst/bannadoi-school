@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { readDB, defaultAdminUser } from '@/lib/db';
 
+export const runtime = 'edge';
+
 export async function POST(request: Request) {
   try {
     const { username, password } = await request.json();

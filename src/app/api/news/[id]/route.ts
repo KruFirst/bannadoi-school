@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { readDB, writeDB } from '@/lib/db';
 
+export const runtime = 'edge';
+
 export async function GET(request: Request, { params }: { params: { id: string } }) {
   const db = readDB();
   const item = db.news.find((n: any) => n.id === params.id);

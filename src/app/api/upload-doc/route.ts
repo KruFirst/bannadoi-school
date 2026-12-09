@@ -1,6 +1,16 @@
 import { NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
+
+export const runtime = 'edge';
+
+function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
 
 export async function POST(request: Request) {
   try {
@@ -12,30 +22,19 @@ export async function POST(request: Request) {
     }
 
     const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
+    const base64 = arrayBufferToBase64(bytes);
+    const mimeType = file.type || 'application/pdf';
+    const dataUrl = `data:${mimeType};base64,${base64}`;
 
-    // Ensure documents directory exists
-    const docsDir = path.join(process.cwd(), 'public', 'documents');
-    if (!fs.existsSync(docsDir)) {
-      fs.mkdirSync(docsDir, { recursive: true });
-    }
-
-    // Sanitize filename and create unique timestamped name
-    const ext = path.extname(file.name) || '.pdf';
-    const cleanName = path.basename(file.name, ext).replace(/[^a-zA-Z0-9ก-๙_-]/g, '_');
-    const fileName = `${cleanName}-${Date.now()}${ext}`;
-    const filePath = path.join(docsDir, fileName);
-
-    fs.writeFileSync(filePath, buffer);
-
-    const publicUrl = `/documents/${fileName}`;
+    const dotIndex = file.name.lastIndexOf('.');
+    const ext = dotIndex >= 0 ? file.name.slice(dotIndex) : '.pdf';
     const fileSizeFormatted = file.size > 1024 * 1024
       ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
       : `${Math.round(file.size / 1024)} KB`;
 
     return NextResponse.json({
       success: true,
-      url: publicUrl,
+      url: dataUrl,
       fileName: file.name,
       fileSize: fileSizeFormatted,
       fileType: ext.replace('.', '').toLowerCase(),
