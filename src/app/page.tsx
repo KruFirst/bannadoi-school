@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { 
   ArrowRight, 
@@ -8,42 +8,16 @@ import {
   ShieldCheck, 
   Quote, 
   Sparkles, 
-  CheckCircle2, 
-  X,
-  Maximize2
+  CheckCircle2
 } from 'lucide-react';
 import HeroBanner from '@/components/HeroBanner';
 import QuickLinks from '@/components/QuickLinks';
 import StatCounter from '@/components/StatCounter';
 import FacebookFeed from '@/components/FacebookFeed';
+import FacebookPhotoGallery from '@/components/FacebookPhotoGallery';
 import { schoolInfo } from '@/data/schoolData';
 
-const galleryImages = [
-  {
-    title: 'การจัดการเรียนรู้ Active Learning ในห้องเรียน',
-    url: 'https://images.unsplash.com/photo-1577896851231-70ef18881754?auto=format&fit=crop&w=1200&q=80',
-    caption: 'นักเรียนร่วมกิจกรรมกลุ่มฝึกทักษะการคิดวิเคราะห์',
-  },
-  {
-    title: 'ห้องปฏิบัติการคอมพิวเตอร์และ STEM Education',
-    url: 'https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1200&q=80',
-    caption: 'การเรียนรู้เทคโนโลยีดิจิทัลสำหรับเยาวชนในพื้นที่สูง',
-  },
-  {
-    title: 'การแข่งขันหุ่นยนต์และนวัตกรรมสิ่งแวดล้อม',
-    url: 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=1200&q=80',
-    caption: 'ผลงานโครงงานวิทยาศาสตร์และสิ่งแวดล้อมดีเด่น',
-  },
-  {
-    title: 'ภูมิทัศน์ธรรมชาติและสิ่งแวดล้อมสีเขียว',
-    url: 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=1200&q=80',
-    caption: 'บรรยากาศร่มรื่นของโรงเรียนบ้านนาดอย ท่ามกลางขุนเขา',
-  },
-];
-
 export default function HomePage() {
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-
   return (
     <div>
       {/* 1. Hero Banner Slider */}
@@ -191,16 +165,16 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 7. Gallery Highlights with Interactive Lightbox */}
+      {/* 7. Gallery Highlights from Latest Facebook Posts */}
       <section className="py-16 bg-[#fcfdfd]">
         <div className="container-custom">
           <div className="flex items-center justify-between mb-8">
             <div>
               <div className="text-xs font-semibold uppercase tracking-wider text-school-green-700 mb-1">
-                บรรยากาศการเรียนรู้
+                บรรยากาศการเรียนรู้ (Facebook Photos)
               </div>
               <h2 className="text-2xl font-bold text-slate-800 tracking-tight">
-                ภาพกิจกรรมโรงเรียนบ้านนาดอย (คลิกเพื่อดูภาพขยาย)
+                ภาพกิจกรรมโรงเรียนบ้านนาดอย (จากโพสต์ Facebook ล่าสุด)
               </h2>
             </div>
             <Link
@@ -212,56 +186,9 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {galleryImages.map((img, idx) => (
-              <div
-                key={idx}
-                onClick={() => setLightboxIndex(idx)}
-                className="relative group rounded-2xl overflow-hidden h-44 md:h-52 bg-slate-100 shadow-sm cursor-pointer"
-              >
-                <img
-                  src={img.url}
-                  alt={img.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-between p-3 text-white text-xs font-medium">
-                  <div className="self-end p-1.5 rounded-lg bg-black/40 backdrop-blur-xs">
-                    <Maximize2 className="w-4 h-4 text-white" />
-                  </div>
-                  <span>{img.title}</span>
-                </div>
-              </div>
-            ))}
-          </div>
+          <FacebookPhotoGallery compact={true} />
         </div>
       </section>
-
-      {/* Interactive Lightbox Modal */}
-      {lightboxIndex !== null && (
-        <div 
-          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
-          onClick={() => setLightboxIndex(null)}
-        >
-          <button
-            onClick={() => setLightboxIndex(null)}
-            className="absolute top-6 right-6 p-3 rounded-full bg-white/20 hover:bg-white/30 text-white transition-colors"
-          >
-            <X className="w-6 h-6" />
-          </button>
-          
-          <div className="max-w-4xl w-full text-center space-y-4" onClick={(e) => e.stopPropagation()}>
-            <img
-              src={galleryImages[lightboxIndex].url}
-              alt={galleryImages[lightboxIndex].title}
-              className="max-h-[75vh] w-auto mx-auto rounded-2xl shadow-2xl object-contain border border-white/10"
-            />
-            <div className="text-white space-y-1">
-              <h3 className="text-lg font-bold">{galleryImages[lightboxIndex].title}</h3>
-              <p className="text-xs text-slate-300">{galleryImages[lightboxIndex].caption}</p>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
